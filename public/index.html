@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Market Analyzer</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📈 Market Analyzer</div>
+    <div class="search-box">
+      <select id="provider" aria-label="Źródło danych"></select>
+      <input id="search" type="search" autocomplete="off" maxlength="40" aria-label="Szukaj instrumentu">
+      <ul id="search-results" class="dropdown" hidden></ul>
+    </div>
+    <details class="providers">
+      <summary>Źródła danych</summary>
+      <ul id="providers-info"></ul>
+    </details>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h3>Obserwowane</h3>
+      <ul id="watchlist"></ul>
+    </aside>
+
+    <main class="card">
+      <div class="inst-header">
+        <div>
+          <span id="inst-symbol" class="inst-symbol">—</span>
+          <button id="add-watch" class="small" hidden>＋ do obserwowanych</button>
+          <div id="inst-name" class="muted"></div>
+        </div>
+        <div class="inst-quote">
+          <span id="inst-price"></span>
+          <span id="inst-change"></span>
+        </div>
+      </div>
+      <div id="notice" class="warn" hidden></div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="chart" role="tab">Wykres</button>
+        <button class="tab" data-tab="events" role="tab">Wydarzenia <span id="events-count"></span></button>
+      </nav>
+
+      <section id="chart-panel" class="panel">
+        <div class="toolbar">
+          <div id="intervals" class="btn-group" title="Interwał"></div>
+          <div id="ranges" class="btn-group" title="Zakres"></div>
+          <div id="chart-type" class="btn-group">
+            <button data-type="candles" title="Świece">Świece</button>
+            <button data-type="line" title="Linia">Linia</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-indicators">ƒx Wskaźniki</button>
+            <button id="btn-editor">✎ Edytor wskaźników</button>
+          </div>
+          <div class="btn-group">
+            <button data-tool="hline" title="Linia pozioma">― Poziom</button>
+            <button data-tool="trend" title="Linia trendu">⟋ Trend</button>
+            <button id="clear-drawings" title="Usuń rysunki">🗑</button>
+          </div>
+          <button id="toggle-markers" title="Pokaż wydarzenia na wykresie">⚑ Wydarzenia na wykresie</button>
+          <span id="ind-errors" class="error-text"></span>
+          <span id="tool-hint" class="muted"></span>
+        </div>
+        <div class="chart-wrap">
+          <div id="legend" class="legend"></div>
+          <div id="chart-status" class="chart-status">Wczytywanie…</div>
+          <div id="chart" class="chart"></div>
+        </div>
+      </section>
+
+      <section id="events-panel" class="panel" hidden></section>
+    </main>
+  </div>
+
+  <dialog id="indicators-dialog" class="dialog">
+    <form method="dialog" class="dialog-head"><h3>Wskaźniki</h3><button class="icon" aria-label="Zamknij">✕</button></form>
+    <div class="ind-layout">
+      <div class="available"></div>
+      <div class="active"></div>
+    </div>
+  </dialog>
+
+  <dialog id="editor-dialog" class="dialog wide">
+    <form method="dialog" class="dialog-head"><h3>Edytor własnych wskaźników</h3><button class="icon" aria-label="Zamknij">✕</button></form>
+    <div class="ed-row">
+      <select class="ed-select"></select>
+      <input class="ed-name" maxlength="60" placeholder="Nazwa">
+      <label class="chk"><input type="checkbox" class="ed-overlay"> na wykresie ceny</label>
+    </div>
+    <textarea class="ed-code" spellcheck="false" rows="22"></textarea>
+    <div class="ed-row">
+      <button class="ed-test">▶ Testuj</button>
+      <button class="ed-save">Zapisz</button>
+      <button class="ed-save-add primary">Zapisz i dodaj do wykresu</button>
+      <button class="ed-delete danger">Usuń</button>
+      <span class="spacer"></span>
+      <button class="ed-export">Eksport JSON</button>
+      <label class="button">Import JSON<input type="file" class="ed-import" accept="application/json" hidden></label>
+    </div>
+    <div class="ed-result"></div>
+    <p class="muted small">Skrypty to kod JavaScript wykonywany w Web Workerze z limitem czasu 3 s. Importuj tylko skrypty z zaufanych źródeł.</p>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+</body>
+</html>
