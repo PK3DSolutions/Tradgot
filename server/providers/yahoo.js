@@ -10,6 +10,7 @@ import { RANGES, isIntraday, sanitizeBars, toUtcMidnightOfLocalDate } from '../m
 
 const BASE = 'https://query1.finance.yahoo.com';
 const SOURCE = 'Yahoo Finance';
+const YAHOO_COOLDOWN_MS = 120_000;
 
 /** canonical interval -> [yahoo interval, max lookback in seconds] */
 const INTERVAL_MAP = {
@@ -27,7 +28,25 @@ const SEARCH_TYPES = new Set(['EQUITY', 'ETF', 'INDEX', 'CURRENCY', 'CRYPTOCURRE
 
 export function createYahooProvider(cfg) {
   const headers = { 'User-Agent': cfg.yahooUserAgent };
-  const get = (pathAndQuery) => fetchJson(`${BASE}${pathAndQuery}`, { headers, timeoutMs: cfg.upstreamTimeoutMs, source: SOURCE });
+  // Circuit breaker: after HTTP 429 Yahoo keeps refusing for a while and every retry
+  // prolongs the block, so further calls fail fast until the cool-down ends.
+  let blockedUntil = 0;
+  const get = async (pathAndQuery) => {
+    const now = Date.now();
+    if (now < blockedUntil) {
+      const s = Math.ceil((blockedUntil - now) / 1000);
+      throw new HttpError(`${SOURCE} blokuje zapytania (HTTP 429). Kolejna próba za ${s} s – w międzyczasie użyj źródła Binance lub Twelve Data.`, 429);
+    }
+    try {
+      return await fetchJson(`${BASE}${pathAndQuery}`, { headers, timeoutMs: cfg.upstreamTimeoutMs, source: SOURCE });
+    } catch (err) {
+      if (err.upstreamStatus === 429) {
+        blockedUntil = Date.now() + YAHOO_COOLDOWN_MS;
+        throw new HttpError(`${SOURCE} blokuje zapytania (HTTP 429). Spróbuj ponownie za ${YAHOO_COOLDOWN_MS / 1000} s lub użyj źródła Binance / Twelve Data.`, 429);
+      }
+      throw err;
+    }
+  };
 
   async function chart(symbol, params) {
     const qs = new URLSearchParams({ includePrePost: 'false', ...params });

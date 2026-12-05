@@ -95,6 +95,19 @@ test('Yahoo: events parse dividends, splits and news', async () => {
   assert.equal(r.events.find((e) => e.title === 'Bad link').url, undefined); // unsafe URL dropped
 });
 
+test('Yahoo: after HTTP 429 further calls fail fast (circuit breaker)', async () => {
+  let n = 0;
+  globalThis.fetch = async () => {
+    n++;
+    return new Response('Edge: Too Many Requests', { status: 429 });
+  };
+  const y = createYahooProvider(cfg);
+  await assert.rejects(y.search('AAPL'), (e) => e.status === 429 && /blokuje/.test(e.message));
+  await assert.rejects(y.history('AAPL', '1d', '1y'), (e) => e.status === 429 && /Kolejna próba za \d+ s/.test(e.message));
+  await assert.rejects(y.quote('AAPL'), (e) => e.status === 429);
+  assert.equal(n, 1, 'only the first call reached Yahoo');
+});
+
 test('Yahoo: classify maps symbols to event sources', () => {
   const y = createYahooProvider(cfg);
   assert.deepEqual(y.classify('BRK-B'), { kind: 'equity-us', finnhubSymbol: 'BRK.B' });

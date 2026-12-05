@@ -24,19 +24,20 @@ function write(key, value) {
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
 export const DEFAULT_WATCHLIST = [
+  { id: 'binance:BTCUSDT', symbol: 'BTCUSDT', name: 'BTC / USDT' },
+  { id: 'binance:ETHUSDT', symbol: 'ETHUSDT', name: 'ETH / USDT' },
   { id: 'yahoo:AAPL', symbol: 'AAPL', name: 'Apple Inc.' },
   { id: 'yahoo:PKN.WA', symbol: 'PKN.WA', name: 'ORLEN S.A.' },
   { id: 'yahoo:^GSPC', symbol: '^GSPC', name: 'S&P 500' },
   { id: 'yahoo:EURPLN=X', symbol: 'EURPLN=X', name: 'EUR/PLN' },
   { id: 'yahoo:GC=F', symbol: 'GC=F', name: 'Złoto (futures)' },
-  { id: 'binance:BTCUSDT', symbol: 'BTCUSDT', name: 'BTC / USDT' },
 ];
 
 export const store = {
   watchlist: () => read('watchlist', DEFAULT_WATCHLIST, Array.isArray),
   setWatchlist: (v) => write('watchlist', v),
 
-  settings: () => ({ interval: '1d', range: '1y', chartType: 'candles', provider: 'yahoo', showEventMarkers: true, ...read('settings', {}, isObj) }),
+  settings: () => ({ interval: '1d', range: '1y', chartType: 'candles', provider: 'binance', showEventMarkers: true, ...read('settings', {}, isObj) }),
   setSettings: (v) => write('settings', v),
 
   lastInstrument: () => read('lastInstrument', null, isObj),

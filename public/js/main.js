@@ -166,7 +166,7 @@ async function loadInstrument(id) {
 
   try {
     const data = await api.history(id, state.settings.interval, state.settings.range, { signal: ctrl.signal });
-    if (seq !== state.loadSeq) return;
+    if (seq !== state.loadSeq) return false;
     if (!data.bars.length) throw new Error('Brak notowań w wybranym zakresie');
     state.instrument = { id, symbol: data.symbol, name: data.name, type: data.type, currency: data.currency, exchange: data.exchange };
     state.bars = data.bars;
@@ -182,8 +182,9 @@ async function loadInstrument(id) {
     await recomputeIndicators();
     if (instrumentChanged || !state.events.length) loadEvents(id);
     else applyEventMarkers();
+    return true;
   } catch (err) {
-    if (err.name === 'AbortError' || seq !== state.loadSeq) return;
+    if (err.name === 'AbortError' || seq !== state.loadSeq) return false;
     $('#chart-status').textContent = `Błąd: ${err.message}`;
     $('#chart-status').hidden = false;
     if (instrumentChanged) {
@@ -191,6 +192,7 @@ async function loadInstrument(id) {
       state.events = [];
       eventsTab.setError(err.message);
     }
+    return false;
   }
 }
 
@@ -432,6 +434,25 @@ function wireUi() {
 }
 
 // --------------------------------------------------------------------- init
+/**
+ * Loads the last instrument; if it fails (e.g. its source is unavailable), tries the
+ * watchlist items from other sources in order, so the app never starts with an empty chart.
+ */
+async function startWithFallback() {
+  const lastId = store.lastInstrument()?.id;
+  const candidates = [...new Set([lastId, ...state.watchlist.map((w) => w.id), 'binance:BTCUSDT'].filter(Boolean))];
+  const failedSources = new Set();
+  for (const id of candidates) {
+    const source = id.split(':')[0];
+    if (failedSources.has(source)) continue; // a source that just failed would fail again
+    if (await loadInstrument(id)) {
+      if (id !== candidates[0]) toast(`Nie udało się wczytać ${candidates[0]} – pokazano ${id}.`);
+      return;
+    }
+    failedSources.add(source);
+  }
+}
+
 async function init() {
   wireUi();
   setupSearch();
@@ -444,9 +465,7 @@ async function init() {
     return;
   }
   renderProviderSelect();
-  const last = store.lastInstrument();
-  const startId = last?.id ?? state.watchlist[0]?.id ?? 'yahoo:AAPL';
-  loadInstrument(startId);
+  await startWithFallback();
   refreshQuotes();
   setInterval(() => {
     if (!document.hidden) refreshQuotes();
